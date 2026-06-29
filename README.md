@@ -15,7 +15,7 @@ together so every user gets the same, reproducible setup on login.
 On login, the environment automatically:
 
 - initialises **Conda** and exposes the shared project environments,
-- on compute nodes: loads **FreeSurfer, FSL, MATLAB, SPM** and lets you pick a Conda env,
+- on compute nodes: loads **FreeSurfer, FSL, MATLAB, SPM** (and the hMRI toolbox) and lets you pick a Conda env,
 - on the frontend: offers an interactive **CPU/GPU resource-allocation** menu,
 - sets a sensible working directory and prints a short **GPU status**,
 - provides convenience **aliases** for SLURM, Conda, GPU and navigation.
@@ -28,19 +28,22 @@ On login, the environment automatically:
 .
 ├── README.md
 ├── .gitignore
-└── ENV/
-    ├── .env.example                # Config template (copy to .env, gitignored)
-    ├── init.sh                     # Main entry point (sourced from ~/.bashrc)
-    ├── conda.sh                    # Conda initialisation
-    ├── modules.sh                  # FreeSurfer, FSL, MATLAB, SPM + MATLABPATH
-    ├── choose_conda_env.sh         # Interactive Conda env selection
-    ├── aliases.sh                  # Convenience aliases
-    ├── allocate_resources.sh       # Interactive CPU allocation (srun)
-    ├── allocate_resources_graphics.sh  # Interactive GPU allocation (srun)
-    ├── gpu_status.sh               # Detailed GPU cluster status
-    ├── gpu_status_short.sh         # Compact GPU status (shown at login)
-    ├── check_env.sh                # Diagnose a user's environment
-    └── bashrc.txt                  # Snippet to put in ~/.bashrc
+├── ENV/                            # ← the main content: shared login environment
+│   ├── .env.example                # Config template (copy to .env, gitignored)
+│   ├── init.sh                     # Main entry point (sourced from ~/.bashrc)
+│   ├── conda.sh                    # Conda initialisation
+│   ├── modules.sh                  # FreeSurfer, FSL, MATLAB, SPM (+hMRI) + MATLABPATH
+│   ├── choose_conda_env.sh         # Interactive Conda env selection
+│   ├── aliases.sh                  # Convenience aliases
+│   ├── allocate_resources.sh       # Interactive CPU allocation (srun)
+│   ├── allocate_resources_graphics.sh  # Interactive GPU allocation (srun)
+│   ├── gpu_status.sh               # Detailed GPU cluster status
+│   ├── gpu_status_short.sh         # Compact GPU status (shown at login)
+│   ├── check_env.sh                # Diagnose a user's environment
+│   └── bashrc.txt                  # Snippet to put in ~/.bashrc
+└── SMPM_QSMv2/                     # SLURM launchers for the group's MPM/QSM pipeline
+    ├── mpm_submit.sh               #   (see "MPM/QSM pipeline" below)
+    └── run_qsmpm_slurm.sh
 ```
 
 ---
@@ -112,6 +115,8 @@ checkenv              # runs ENV/check_env.sh
 | `FSL_MODULE`, `MATLAB_MODULE` | Module names for `module load` |
 | `FSL_OLD_BIN` | Old FSL bin stripped from PATH (optional) |
 | `SPM_DIR`, `MATLAB_STARTUP_DIR` | SPM + shared MATLAB startup |
+| `HMRI_DIR`, `SMPM_DIR` | hMRI toolbox + MPM pipeline (used by the pipeline below) |
+| `PIPELINE_DIR` and friends | Shared DICOM drop folder for the pipeline |
 | `HF_HOME`, `*_PRETRAINED_MODEL_PATH` | Misc model/cache paths |
 
 ---
@@ -125,3 +130,21 @@ checkenv              # runs ENV/check_env.sh
 | `conda: command not found` | `source ENV/conda.sh`, then `conda --version`. |
 | Changes don't take effect | Open a **fresh** shell; don't reuse an old session. |
 | `.env` not found | Run `cp ENV/.env.example ENV/.env` and fill in your paths. |
+
+---
+
+## MPM/QSM pipeline
+
+This environment also supports the group's MATLAB **MPM/QSM pipeline**. The SLURM
+launchers live in [`SMPM_QSMv2/`](SMPM_QSMv2/) (the heavy MATLAB code is deployed
+separately under `SMPM_DIR`). In short:
+
+```bash
+mpm            # process all new cases in the shared DICOM drop folder
+mpm --dry-run  # show what would be submitted, without submitting
+```
+
+`mpm` scans `DICOM_DIR`, skips finished/running cases, and submits one SLURM job
+per new case. Paths (`PIPELINE_DIR`, `SMPM_DIR`, `HMRI_DIR`) are configured in
+`.env`. This is a convenience integration — the environment above is the focus of
+this repo.

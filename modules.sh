@@ -1,5 +1,5 @@
 #!/bin/bash
-# FreeSurfer, FSL, MATLAB, SPM setup for compute nodes
+# FreeSurfer, FSL, MATLAB, SPM, hMRI + SMPM-QSM Pipeline setup for compute nodes
 
 # ----- Load central config (.env) if not already loaded ----------------------
 _THIS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -17,8 +17,14 @@ PATH=$(echo "$PATH" | sed -E "s|^${FSL_OLD_BIN}:||")
 # MATLAB — version from .env
 module load "$MATLAB_MODULE"
 
-# MATLAB path: SPM + shared startup (SPM_DIR, MATLAB_STARTUP_DIR from .env)
-export MATLABPATH="${SPM_DIR}:${MATLAB_STARTUP_DIR}"
+# ---------------------------------------------------------------
+# MATLAB path: SPM + shared startup + hMRI + pipeline folders
+# (SPM_DIR, MATLAB_STARTUP_DIR, HMRI_DIR, SMPM_DIR all from .env)
+#
+# SEPIA is NOT added here — it registers its own subfolders via
+# sepia_addpath.m (called from the run script at runtime).
+# ---------------------------------------------------------------
+export MATLABPATH="${SPM_DIR}:${MATLAB_STARTUP_DIR}:${HMRI_DIR}:${SMPM_DIR}:${SMPM_DIR}/qsm:${SMPM_DIR}/unring:${SMPM_DIR}/header"
 
 # ---------------------------------------------------------------
 # Summary: which tool is installed where, and what version
@@ -56,6 +62,20 @@ if [ -r "$SPM_DIR/Contents.m" ]; then
     echo "             version: ${spm_ver:-unknown}"
 else
     echo "SPM        : $SPM_DIR"
+fi
+
+# hMRI
+if [ -d "$HMRI_DIR" ]; then
+    echo "hMRI       : $HMRI_DIR"
+else
+    echo "hMRI       : $HMRI_DIR  (⚠️ not found — check path in .env)"
+fi
+
+# SMPM Pipeline
+if [ -r "$SMPM_DIR/run_qsmpm.m" ]; then
+    echo "SMPM-QSM   : $SMPM_DIR"
+else
+    echo "SMPM-QSM   : $SMPM_DIR  (⚠️ run_qsmpm.m not found — check path in .env)"
 fi
 
 # Python

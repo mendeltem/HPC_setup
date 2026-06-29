@@ -56,6 +56,7 @@ if grep -q "ENV/init.sh" ~/.bashrc 2>/dev/null; then
 else
     bad ".bashrc does NOT source init.sh — please add the block from bashrc.txt"
 fi
+# Look for leftovers that could override the shared path
 if grep -qE "export MATLABPATH" ~/.bashrc 2>/dev/null; then
     bad "Own MATLABPATH line found in ~/.bashrc — overrides the project setup! Remove this line:"
     grep -nE "export MATLABPATH" ~/.bashrc | sed 's/^/        /'
@@ -80,6 +81,7 @@ if command -v conda &>/dev/null; then
     else
         bad "Env directory missing: $CONDA_ENVS"
     fi
+    # Do the important envs show up?
     envs=$(conda env list 2>/dev/null)
     for e in master truenet microbleednet; do
         if echo "$envs" | grep -qw "$e"; then
@@ -113,6 +115,21 @@ if [ "$NODE" = "cpu" ] || [ "$NODE" = "gpu" ]; then
         bad "SPM not readable at $SPM_DIR"
     fi
 
+    # hMRI
+    if [ -d "$HMRI_DIR" ]; then
+        ok "hMRI present: $HMRI_DIR"
+    else
+        bad "hMRI not found at $HMRI_DIR (check path in .env)"
+    fi
+
+    # SMPM pipeline
+    if [ -r "$SMPM_DIR/run_qsmpm.m" ]; then
+        ok "SMPM pipeline present: $SMPM_DIR"
+    else
+        bad "run_qsmpm.m not found at $SMPM_DIR (check path in .env)"
+    fi
+
+    # shared startup.m
     if [ -r "$STARTUP_DIR/startup.m" ]; then
         ok "Shared startup.m present"
     else
@@ -122,6 +139,7 @@ else
     warn "Skipped (not a CPU/GPU node) — MATLAB setup is not loaded here"
 fi
 
+# Own startup.m in home that could pull in the old spm12
 if grep -qE "spm12($|[^-])" ~/matlab/startup.m 2>/dev/null; then
     bad "~/matlab/startup.m contains an old 'spm12' addpath — please remove/rename:"
     grep -nE "spm12" ~/matlab/startup.m | sed 's/^/        /'
@@ -136,6 +154,12 @@ if [ "$NODE" = "cpu" ] || [ "$NODE" = "gpu" ]; then
     command -v flirt &>/dev/null && ok "FSL (flirt) in PATH" || warn "FSL not in PATH"
     [ -n "$FREESURFER_HOME" ] && ok "FREESURFER_HOME set" || warn "FREESURFER_HOME not set"
 fi
+
+# ---------------------------------------------------------------------------
+hdr "6. MPM pipeline drop folder"
+# ---------------------------------------------------------------------------
+[ -d "$DICOM_DIR" ]   && ok "DICOM folder: $DICOM_DIR"     || warn "DICOM folder missing: $DICOM_DIR"
+[ -d "$RESULTS_DIR" ] && ok "Results folder: $RESULTS_DIR" || warn "Results folder missing: $RESULTS_DIR"
 
 # ---------------------------------------------------------------------------
 hdr "RESULT"
