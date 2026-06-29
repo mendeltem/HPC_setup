@@ -1,0 +1,16 @@
+# =============================================================================
+# Bootstrap snippet for ~/.bashrc
+# -----------------------------------------------------------------------------
+# Copy this block into your ~/.bashrc. This is the ONE place that needs an
+# absolute path: replace /path/to/your/project below with your actual project
+# root (the same value you set as PROJECT_DIR in .env).
+# Everything else is then resolved through .env.
+# =============================================================================
+
+# Load HPC config only in interactive shells
+case $- in
+    *i*)
+        _HPC_INIT="//init.sh"   # <-- SET this
+        [ -f "$_HPC_INIT" ] && source "$_HPC_INIT"
+        ;;
+esac
